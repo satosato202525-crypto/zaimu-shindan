@@ -1,0 +1,263 @@
+<title>簡易財務診断ツール</title>
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --panel: #FFFFFF;
+    --ink: #1A2230;
+    --ink-soft: #55627A;
+    --ink-faint: #8A94A8;
+    --line: #E4E8EF;
+    --line-strong: #D2D9E4;
+    --accent: #0E7C74;
+    --field: #FFFFFF;
+    --field-line: #CBD3E0;
+    --good: #157F3C;  --good-bg: #E7F4EC;
+    --mid: #B7791F;   --mid-bg: #FBF1DF;
+    --bad: #C43A34;   --bad-bg: #FBE9E7;
+    --cat-rev: #2B4C86;   /* 収益性 */
+    --cat-eff: #8A6D00;   /* 効率性 */
+    --cat-saf: #A23B3B;   /* 安全性 */
+    --shadow: 0 1px 2px rgba(20,30,50,.05), 0 8px 24px rgba(20,30,50,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151B; --panel: #1A1E26; --ink: #EDF0F5; --ink-soft: #A6B0C2;
+      --ink-faint: #6B7686; --line: #2A303B; --line-strong: #363E4B;
+      --accent: #3DBDB1; --field: #141821; --field-line: #39424F;
+      --good: #5BD08A; --good-bg: #14291C; --mid: #E4B764; --mid-bg: #2E2413;
+      --bad: #EF8B85; --bad-bg: #2E1917;
+      --cat-rev: #7FA3DF; --cat-eff: #D8B75A; --cat-saf: #E29191;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F7F8FA; --panel: #FFFFFF; --ink: #1A2230; --ink-soft: #55627A;
+    --ink-faint: #8A94A8; --line: #E4E8EF; --line-strong: #D2D9E4;
+    --accent: #0E7C74; --field: #FFFFFF; --field-line: #CBD3E0;
+    --good: #157F3C; --good-bg: #E7F4EC; --mid: #B7791F; --mid-bg: #FBF1DF;
+    --bad: #C43A34; --bad-bg: #FBE9E7;
+    --cat-rev: #2B4C86; --cat-eff: #8A6D00; --cat-saf: #A23B3B;
+    --shadow: 0 1px 2px rgba(20,30,50,.05), 0 8px 24px rgba(20,30,50,.06);
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151B; --panel: #1A1E26; --ink: #EDF0F5; --ink-soft: #A6B0C2;
+    --ink-faint: #6B7686; --line: #2A303B; --line-strong: #363E4B;
+    --accent: #3DBDB1; --field: #141821; --field-line: #39424F;
+    --good: #5BD08A; --good-bg: #14291C; --mid: #E4B764; --mid-bg: #2E2413;
+    --bad: #EF8B85; --bad-bg: #2E1917;
+    --cat-rev: #7FA3DF; --cat-eff: #D8B75A; --cat-saf: #E29191;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic",
+      "Meiryo", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 32px 20px 56px; }
+
+  header { margin-bottom: 22px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; font-weight: 700;
+    color: var(--accent); text-transform: uppercase; margin: 0 0 6px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .01em; text-wrap: balance; }
+  .lead { margin: 0; color: var(--ink-soft); font-size: 14px; max-width: 62ch; }
+
+  .card { background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--shadow); }
+  .card-head { padding: 14px 20px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .card-head h2 { font-size: 14px; margin: 0; letter-spacing: .02em; }
+  .card-head .unit { font-size: 11px; color: var(--ink-faint); }
+
+  /* 入力 */
+  .input-card { margin-bottom: 20px; }
+  .in-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; padding: 6px 20px 18px; }
+  @media (max-width: 680px) { .in-grid { grid-template-columns: 1fr; } }
+  .in-sub { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--ink-faint);
+    text-transform: uppercase; padding: 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .field label { font-size: 13.5px; color: var(--ink-soft); }
+  .field .inwrap { display: flex; align-items: baseline; gap: 5px; }
+  .field input { width: 118px; text-align: right; font: inherit; font-size: 15px;
+    font-variant-numeric: tabular-nums; color: var(--ink); background: var(--field);
+    border: 1px solid var(--field-line); border-radius: 8px; padding: 6px 10px; }
+  .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .field .suffix { font-size: 12px; color: var(--ink-faint); width: 22px; }
+  .derived { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 18px;
+    padding: 12px 0 2px; font-size: 12px; color: var(--ink-faint); }
+  .derived b { color: var(--ink-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* 結果 3カテゴリ */
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 920px) { .cats { grid-template-columns: 1fr; } }
+  .cat-head { padding: 12px 18px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 9px; }
+  .cat-dot { width: 9px; height: 9px; border-radius: 3px; }
+  .cat-rev .cat-dot { background: var(--cat-rev); }
+  .cat-eff .cat-dot { background: var(--cat-eff); }
+  .cat-saf .cat-dot { background: var(--cat-saf); }
+  .cat-head h3 { font-size: 14px; margin: 0; letter-spacing: .02em; }
+  .cat-rev .cat-head h3 { color: var(--cat-rev); }
+  .cat-eff .cat-head h3 { color: var(--cat-eff); }
+  .cat-saf .cat-head h3 { color: var(--cat-saf); }
+
+  .metric { display: grid; grid-template-columns: 3px 1fr auto; gap: 12px; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .metric:last-child { border-bottom: none; }
+  .stripe { width: 3px; align-self: stretch; border-radius: 3px; min-height: 38px; }
+  .m-name { font-size: 13.5px; font-weight: 600; margin: 0 0 2px; }
+  .m-formula { font-size: 11px; color: var(--ink-faint); margin: 0; }
+  .m-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .m-value { font-size: 19px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .is-good .stripe { background: var(--good); } .is-good .m-value { color: var(--good); }
+  .is-good .pill { background: var(--good-bg); color: var(--good); }
+  .is-mid .stripe { background: var(--mid); } .is-mid .m-value { color: var(--mid); }
+  .is-mid .pill { background: var(--mid-bg); color: var(--mid); }
+  .is-bad .stripe { background: var(--bad); } .is-bad .m-value { color: var(--bad); }
+  .is-bad .pill { background: var(--bad-bg); color: var(--bad); }
+  .is-none .stripe { background: var(--line-strong); } .is-none .m-value { color: var(--ink-faint); }
+  .is-none .pill { background: var(--line); color: var(--ink-faint); }
+
+  .foot { margin-top: 20px; font-size: 11.5px; color: var(--ink-faint); line-height: 1.75; }
+  .foot strong { color: var(--ink-soft); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">経営支援ツール</p>
+    <h1>簡易 財務診断ツール</h1>
+    <p class="lead">決算書の数値を入力すると、収益性・効率性・安全性の代表的な経営指標を自動計算し、一般的な目安と比較して評価します。</p>
+  </header>
+
+  <section class="card input-card" aria-label="入力">
+    <div class="card-head"><h2>決算数値の入力</h2><span class="unit">単位：千円</span></div>
+    <div class="in-grid">
+      <div>
+        <p class="in-sub">損益計算書（P/L）</p>
+        <div class="field"><label for="uriage">売上高</label><div class="inwrap"><input id="uriage" type="number" value="120000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="genka">売上原価</label><div class="inwrap"><input id="genka" type="number" value="80000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="hanka">販管費</label><div class="inwrap"><input id="hanka" type="number" value="34000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="keijo">経常利益</label><div class="inwrap"><input id="keijo" type="number" value="5000"><span class="suffix">千円</span></div></div>
+        <div class="derived">
+          <span>売上総利益 <b id="d-arari">—</b></span>
+          <span>営業利益 <b id="d-eigyo">—</b></span>
+        </div>
+      </div>
+      <div>
+        <p class="in-sub">貸借対照表（B/S）</p>
+        <div class="field"><label for="sisan">総資産</label><div class="inwrap"><input id="sisan" type="number" value="110000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="jiko">自己資本</label><div class="inwrap"><input id="jiko" type="number" value="18000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="ryudoS">流動資産</label><div class="inwrap"><input id="ryudoS" type="number" value="60000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="toza">当座資産</label><div class="inwrap"><input id="toza" type="number" value="45000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="tana">棚卸資産</label><div class="inwrap"><input id="tana" type="number" value="15000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="saiken">売上債権</label><div class="inwrap"><input id="saiken" type="number" value="20000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="yukei">有形固定資産</label><div class="inwrap"><input id="yukei" type="number" value="40000"><span class="suffix">千円</span></div></div>
+        <div class="field"><label for="ryudoF">流動負債</label><div class="inwrap"><input id="ryudoF" type="number" value="45000"><span class="suffix">千円</span></div></div>
+        <div class="derived"><span>負債合計（自動）<b id="d-fusai">—</b></span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cats">
+    <section class="card cat-rev">
+      <div class="cat-head"><span class="cat-dot"></span><h3>収益性</h3></div>
+      <div id="cat-rev"></div>
+    </section>
+    <section class="card cat-eff">
+      <div class="cat-head"><span class="cat-dot"></span><h3>効率性</h3></div>
+      <div id="cat-eff"></div>
+    </section>
+    <section class="card cat-saf">
+      <div class="cat-head"><span class="cat-dot"></span><h3>安全性</h3></div>
+      <div id="cat-saf"></div>
+    </section>
+  </div>
+
+  <p class="foot">
+    <strong>評価の目安（一般的な簡易基準・単位%または回）：</strong>
+    売上高総利益率〔良好30↑／普通15〜30〕・売上高営業利益率〔5↑／2〜5〕・売上高経常利益率〔4↑／1〜4〕・売上高販管費比率〔低いほど良：20↓／20〜35〕／
+    有形固定資産回転率〔3↑／1〜3〕・棚卸資産回転率〔12↑／6〜12〕・売上債権回転率〔12↑／6〜12〕／
+    負債比率〔低いほど良：100↓／100〜200〕・自己資本比率〔40↑／20〜40〕・当座比率〔100↑／70〜100〕・流動比率〔150↑／100〜150〕。<br>
+    ※<strong>収益性・効率性の目安は業種による差が大きい</strong>ため、あくまで簡易的な参考値です。安全性の指標は比較的業種を問いません。実際の診断は決算書全体と同業他社比較でご確認ください。
+  </p>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const val = (id) => { const r = $(id).value.trim(); if (r === "") return null; const n = Number(r); return isFinite(n) ? n : null; };
+  const LABEL = { good: "良好", mid: "普通", bad: "要改善", none: "－" };
+
+  // dir "up": 高いほど良い / "down": 低いほど良い
+  function cls(v, a, b, dir) {
+    if (v === null || !isFinite(v)) return "none";
+    if (dir === "down") return v <= a ? "good" : v <= b ? "mid" : "bad";
+    return v >= a ? "good" : v >= b ? "mid" : "bad";
+  }
+  const pct = (v) => v === null ? "—" : v.toFixed(1) + "%";
+  const tim = (v) => v === null ? "—" : v.toFixed(2) + "回";
+  const yen = (v) => v === null ? "—" : v.toLocaleString() + " 千円";
+  const div = (a, b) => (a !== null && b) ? a / b : null;
+
+  function render(elId, rows) {
+    $(elId).innerHTML = rows.map((r) => `
+      <div class="metric is-${r.cls}">
+        <span class="stripe" aria-hidden="true"></span>
+        <div><p class="m-name">${r.name}</p><p class="m-formula">${r.f}</p></div>
+        <div class="m-right"><span class="m-value">${r.v}</span><span class="pill">${LABEL[r.cls]}</span></div>
+      </div>`).join("");
+  }
+
+  function calc() {
+    const uriage = val("uriage"), genka = val("genka"), hanka = val("hanka"), keijo = val("keijo");
+    const sisan = val("sisan"), jiko = val("jiko"), ryudoS = val("ryudoS"), toza = val("toza"),
+          tana = val("tana"), saiken = val("saiken"), yukei = val("yukei"), ryudoF = val("ryudoF");
+
+    const arari = (uriage !== null && genka !== null) ? uriage - genka : null;
+    const eigyo = (arari !== null && hanka !== null) ? arari - hanka : null;
+    const fusai = (sisan !== null && jiko !== null) ? sisan - jiko : null;
+    $("d-arari").textContent = yen(arari);
+    $("d-eigyo").textContent = yen(eigyo);
+    $("d-fusai").textContent = yen(fusai);
+
+    // 収益性
+    const arariR = arari !== null && uriage ? arari / uriage * 100 : null;
+    const eigyoR = eigyo !== null && uriage ? eigyo / uriage * 100 : null;
+    const keijoR = keijo !== null && uriage ? keijo / uriage * 100 : null;
+    const hankaR = hanka !== null && uriage ? hanka / uriage * 100 : null;
+    render("cat-rev", [
+      { name: "売上高総利益率", f: "売上総利益 ÷ 売上高", v: pct(arariR), cls: cls(arariR, 30, 15, "up") },
+      { name: "売上高営業利益率", f: "営業利益 ÷ 売上高", v: pct(eigyoR), cls: cls(eigyoR, 5, 2, "up") },
+      { name: "売上高経常利益率", f: "経常利益 ÷ 売上高", v: pct(keijoR), cls: cls(keijoR, 4, 1, "up") },
+      { name: "売上高販管費比率", f: "販管費 ÷ 売上高（低いほど良）", v: pct(hankaR), cls: cls(hankaR, 20, 35, "down") },
+    ]);
+
+    // 効率性
+    const yukeiK = div(uriage, yukei);
+    const tanaK = div(uriage, tana);
+    const saikenK = div(uriage, saiken);
+    render("cat-eff", [
+      { name: "有形固定資産回転率", f: "売上高 ÷ 有形固定資産", v: tim(yukeiK), cls: cls(yukeiK, 3, 1, "up") },
+      { name: "棚卸資産回転率", f: "売上高 ÷ 棚卸資産", v: tim(tanaK), cls: cls(tanaK, 12, 6, "up") },
+      { name: "売上債権回転率", f: "売上高 ÷ 売上債権", v: tim(saikenK), cls: cls(saikenK, 12, 6, "up") },
+    ]);
+
+    // 安全性
+    const fusaiR = fusai !== null && jiko ? fusai / jiko * 100 : null;
+    const jikoR = jiko !== null && sisan ? jiko / sisan * 100 : null;
+    const tozaR = toza !== null && ryudoF ? toza / ryudoF * 100 : null;
+    const ryudoR = ryudoS !== null && ryudoF ? ryudoS / ryudoF * 100 : null;
+    render("cat-saf", [
+      { name: "負債比率", f: "負債 ÷ 自己資本（低いほど良）", v: pct(fusaiR), cls: cls(fusaiR, 100, 200, "down") },
+      { name: "自己資本比率", f: "自己資本 ÷ 総資産", v: pct(jikoR), cls: cls(jikoR, 40, 20, "up") },
+      { name: "当座比率", f: "当座資産 ÷ 流動負債", v: pct(tozaR), cls: cls(tozaR, 100, 70, "up") },
+      { name: "流動比率", f: "流動資産 ÷ 流動負債", v: pct(ryudoR), cls: cls(ryudoR, 150, 100, "up") },
+    ]);
+  }
+
+  document.querySelectorAll("input").forEach((el) => el.addEventListener("input", calc));
+  calc();
+</script>
